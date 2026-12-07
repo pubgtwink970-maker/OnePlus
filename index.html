@@ -1,0 +1,873 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ONEPLUS / FIX — Восстановление и раскирпичивание OnePlus (@snimarr)</title>
+  <style>
+    :root {
+      --op-red: #EB0028;
+      --op-red-glow: rgba(235, 0, 40, 0.38);
+      --bg-dark: #09090B;
+      --text-main: #F4F4F5;
+      --text-muted: #A1A1AA;
+      --border-glass: rgba(255, 255, 255, 0.13);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      background-color: var(--bg-dark);
+      color: var(--text-main);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Arial, sans-serif;
+      line-height: 1.55;
+      overflow-x: hidden;
+      min-height: 100vh;
+    }
+
+    .mono {
+      font-family: "JetBrains Mono", "Fira Code", Consolas, monospace;
+    }
+
+    /* Фоновые световые сферы для эффекта Liquid Glass */
+    .orb {
+      position: fixed;
+      border-radius: 50%;
+      filter: blur(115px);
+      pointer-events: none;
+      z-index: 0;
+      animation: floatOrb 12s ease-in-out infinite alternate;
+    }
+
+    .orb-1 {
+      width: 480px;
+      height: 480px;
+      background: rgba(235, 0, 40, 0.25);
+      top: -110px;
+      left: -110px;
+    }
+
+    .orb-2 {
+      width: 540px;
+      height: 540px;
+      background: rgba(37, 99, 235, 0.19);
+      top: 28%;
+      right: -150px;
+      animation-delay: -4s;
+    }
+
+    .orb-3 {
+      width: 450px;
+      height: 450px;
+      background: rgba(235, 0, 40, 0.17);
+      bottom: -90px;
+      left: 18%;
+      animation-delay: -8s;
+    }
+
+    @keyframes floatOrb {
+      0% { transform: translate(0, 0) scale(1); }
+      100% { transform: translate(35px, -30px) scale(1.08); }
+    }
+
+    /* Тонкая сетка на фоне */
+    .bg-grid {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      opacity: 0.035;
+      background-image:
+        linear-gradient(to right, #fff 1px, transparent 1px),
+        linear-gradient(to bottom, #fff 1px, transparent 1px);
+      background-size: 48px 48px;
+    }
+
+    .container {
+      position: relative;
+      z-index: 1;
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 0 20px;
+    }
+
+    /* Эффект Liquid Glass (Жидкое стекло) */
+    .glass {
+      background: linear-gradient(135deg, rgba(255, 255, 255, 0.075) 0%, rgba(255, 255, 255, 0.015) 100%);
+      backdrop-filter: blur(28px) saturate(165%);
+      -webkit-backdrop-filter: blur(28px) saturate(165%);
+      border: 1px solid var(--border-glass);
+      box-shadow:
+        0 20px 50px rgba(0, 0, 0, 0.55),
+        inset 0 1px 1px rgba(255, 255, 255, 0.26),
+        inset 0 -1px 1px rgba(255, 255, 255, 0.04);
+      transition: transform 0.3s ease, border-color 0.3s ease, box-shadow 0.3s ease;
+    }
+
+    .glass-card:hover {
+      transform: translateY(-4px);
+      border-color: rgba(235, 0, 40, 0.44);
+      box-shadow:
+        0 25px 60px rgba(0, 0, 0, 0.72),
+        0 0 34px rgba(235, 0, 40, 0.15),
+        inset 0 1px 1px rgba(255, 255, 255, 0.36);
+    }
+
+    /* Кнопки */
+    .btn-red {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      background: linear-gradient(135deg, #FF1E42 0%, #EB0028 65%, #BE0020 100%);
+      color: #fff;
+      font-weight: 600;
+      text-decoration: none;
+      border-radius: 12px;
+      padding: 13px 24px;
+      font-size: 15px;
+      box-shadow: 0 10px 28px var(--op-red-glow), inset 0 1px 1px rgba(255, 255, 255, 0.45);
+      transition: all 0.25s ease;
+    }
+
+    .btn-red:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 14px 36px rgba(235, 0, 40, 0.56), inset 0 1px 1px rgba(255, 255, 255, 0.6);
+    }
+
+    .btn-glass {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background: rgba(255, 255, 255, 0.06);
+      backdrop-filter: blur(14px);
+      color: #E4E4E7;
+      font-weight: 500;
+      text-decoration: none;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 12px;
+      padding: 13px 24px;
+      font-size: 15px;
+      transition: all 0.25s ease;
+    }
+
+    .btn-glass:hover {
+      background: rgba(255, 255, 255, 0.12);
+      border-color: rgba(255, 255, 255, 0.3);
+    }
+
+    /* Навбар */
+    header {
+      position: sticky;
+      top: 16px;
+      z-index: 50;
+      padding-top: 16px;
+    }
+
+    .navbar {
+      border-radius: 999px;
+      padding: 10px 14px 10px 22px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .logo {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      text-decoration: none;
+      color: #fff;
+      font-weight: 700;
+      font-size: 14px;
+      letter-spacing: 0.06em;
+    }
+
+    .logo-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--op-red);
+      box-shadow: 0 0 12px var(--op-red);
+    }
+
+    .nav-links {
+      display: flex;
+      gap: 28px;
+    }
+
+    .nav-links a {
+      color: var(--text-muted);
+      text-decoration: none;
+      font-size: 14px;
+      transition: color 0.2s;
+    }
+
+    .nav-links a:hover {
+      color: #fff;
+    }
+
+    .navbar .btn-red {
+      border-radius: 999px;
+      padding: 9px 18px;
+      font-size: 13px;
+    }
+
+    /* Hero секция */
+    .hero {
+      padding: 64px 0 72px;
+      display: grid;
+      grid-template-columns: 1.25fr 0.95fr;
+      gap: 40px;
+      align-items: center;
+    }
+
+    .badge-top {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 14px;
+      border-radius: 999px;
+      background: rgba(235, 0, 40, 0.12);
+      border: 1px solid rgba(235, 0, 40, 0.35);
+      color: #FF4766;
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      margin-bottom: 20px;
+    }
+
+    .hero h1 {
+      font-size: clamp(34px, 5vw, 54px);
+      font-weight: 800;
+      line-height: 1.08;
+      letter-spacing: -0.02em;
+      margin-bottom: 20px;
+      color: #fff;
+    }
+
+    .hero p {
+      font-size: 17px;
+      color: #D4D4D8;
+      max-width: 540px;
+      margin-bottom: 28px;
+    }
+
+    .hero-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      margin-bottom: 24px;
+    }
+
+    .hero-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 18px;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .hero-tags span::before {
+      content: "● ";
+      color: var(--op-red);
+    }
+
+    /* Карточка QDLoader 9008 */
+    .terminal-card {
+      border-radius: 24px;
+      padding: 26px;
+    }
+
+    .terminal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-bottom: 16px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.09);
+      margin-bottom: 20px;
+      font-size: 11px;
+      color: var(--text-muted);
+      letter-spacing: 0.08em;
+    }
+
+    .dots {
+      display: flex;
+      gap: 6px;
+    }
+
+    .dots i {
+      display: block;
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: #3F3F46;
+    }
+
+    .dots i:last-child {
+      background: var(--op-red);
+      box-shadow: 0 0 8px var(--op-red);
+    }
+
+    .diag-label {
+      font-size: 11px;
+      color: #38BDF8;
+      margin-bottom: 6px;
+      letter-spacing: 0.05em;
+    }
+
+    .qd-title {
+      font-size: 28px;
+      font-weight: 700;
+      color: #fff;
+      margin-bottom: 10px;
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      color: #FBBF24;
+      background: rgba(245, 158, 11, 0.12);
+      border: 1px solid rgba(245, 158, 11, 0.28);
+      padding: 5px 11px;
+      border-radius: 8px;
+      margin-bottom: 20px;
+    }
+
+    .terminal-box {
+      background: rgba(0, 0, 0, 0.45);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 16px;
+      padding: 16px;
+      margin-bottom: 16px;
+    }
+
+    .progress-row {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-bottom: 10px;
+    }
+
+    .progress-bar {
+      width: 100%;
+      height: 6px;
+      background: #27272A;
+      border-radius: 999px;
+      overflow: hidden;
+      margin-bottom: 14px;
+    }
+
+    .progress-fill {
+      width: 100%;
+      height: 100%;
+      background: linear-gradient(90deg, var(--op-red), #10B981);
+    }
+
+    .restored-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 11px;
+    }
+
+    .restored-badge {
+      color: #34D399;
+      background: rgba(16, 185, 129, 0.14);
+      border: 1px solid rgba(16, 185, 129, 0.32);
+      padding: 4px 10px;
+      border-radius: 6px;
+      font-weight: 700;
+    }
+
+    .terminal-note {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    /* Общие стили секций */
+    section.block {
+      padding: 44px 0;
+    }
+
+    .sec-kicker {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      color: var(--op-red);
+      margin-bottom: 8px;
+      text-transform: uppercase;
+    }
+
+    .sec-title {
+      font-size: clamp(26px, 3.5vw, 34px);
+      font-weight: 700;
+      color: #fff;
+      margin-bottom: 8px;
+    }
+
+    .sec-sub {
+      font-size: 15px;
+      color: var(--text-muted);
+      margin-bottom: 26px;
+    }
+
+    /* Обо мне */
+    .about-card {
+      border-radius: 24px;
+      padding: 32px;
+    }
+
+    .about-tag {
+      font-size: 11px;
+      color: #FF4766;
+      letter-spacing: 0.08em;
+      margin-bottom: 10px;
+    }
+
+    .about-card h3 {
+      font-size: 21px;
+      color: #fff;
+      margin-bottom: 12px;
+    }
+
+    .about-card p {
+      font-size: 15px;
+      color: #D4D4D8;
+      max-width: 820px;
+    }
+
+    /* Сетка услуг 2x2 */
+    .services-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 20px;
+    }
+
+    .service-card {
+      border-radius: 22px;
+      padding: 28px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 18px;
+    }
+
+    .avail {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11px;
+      color: #A1A1AA;
+      letter-spacing: 0.06em;
+      margin-bottom: 8px;
+    }
+
+    .avail::before {
+      content: "";
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--op-red);
+    }
+
+    .service-card h3 {
+      font-size: 19px;
+      color: #fff;
+      margin-bottom: 8px;
+    }
+
+    .service-card p {
+      font-size: 14px;
+      color: var(--text-muted);
+    }
+
+    .chip-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .chip {
+      font-size: 11px;
+      padding: 4px 10px;
+      border-radius: 6px;
+      background: rgba(235, 0, 40, 0.12);
+      border: 1px solid rgba(235, 0, 40, 0.3);
+      color: #FF6B84;
+    }
+
+    .disclaimer {
+      margin-top: 16px;
+      font-size: 12px;
+      color: #71717A;
+    }
+
+    /* 3 шага */
+    .steps-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 20px;
+    }
+
+    .step-card {
+      border-radius: 20px;
+      padding: 24px;
+    }
+
+    .step-num {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--op-red);
+      margin-bottom: 8px;
+    }
+
+    .step-card h4 {
+      font-size: 17px;
+      color: #fff;
+      margin-bottom: 8px;
+    }
+
+    .step-card p {
+      font-size: 14px;
+      color: var(--text-muted);
+    }
+
+    /* CTA баннер */
+    .cta-box {
+      border-radius: 26px;
+      padding: 36px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 24px;
+      flex-wrap: wrap;
+      border-color: rgba(235, 0, 40, 0.32);
+    }
+
+    .cta-box h2 {
+      font-size: clamp(22px, 3vw, 28px);
+      color: #fff;
+      margin-bottom: 6px;
+    }
+
+    .cta-box p {
+      font-size: 15px;
+      color: var(--text-muted);
+    }
+
+    /* Футер */
+    footer {
+      margin-top: 40px;
+      padding: 28px 0 40px;
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      font-size: 12px;
+      color: #71717A;
+    }
+
+    footer a {
+      color: #A1A1AA;
+      text-decoration: none;
+    }
+
+    footer a:hover {
+      color: #fff;
+    }
+
+    /* Адаптив под телефон */
+    @media (max-width: 860px) {
+      .hero {
+        grid-template-columns: 1fr;
+        padding-top: 40px;
+      }
+      .services-grid,
+      .steps-grid {
+        grid-template-columns: 1fr;
+      }
+      .nav-links {
+        display: none;
+      }
+    }
+
+
+    /* Политика конфиденциальности и cookies */
+    .legal-links { display:flex; flex-wrap:wrap; gap:16px; }
+    .legal-links a { color:#A1A1AA; text-decoration:underline; text-underline-offset:3px; }
+    .cookie-banner { position:fixed; z-index:100; left:20px; right:20px; bottom:20px; max-width:760px; margin:0 auto; padding:20px; border-radius:18px; display:none; gap:16px; align-items:center; justify-content:space-between; }
+    .cookie-banner.show { display:flex; }
+    .cookie-banner p { color:#D4D4D8; font-size:13px; }
+    .cookie-actions { display:flex; flex-wrap:wrap; gap:8px; flex-shrink:0; }
+    .cookie-actions button { cursor:pointer; border-radius:10px; padding:10px 14px; font:inherit; font-size:13px; }
+    .cookie-accept { background:#EB0028; color:white; border:1px solid #EB0028; }
+    .cookie-reject { background:rgba(255,255,255,.07); color:white; border:1px solid rgba(255,255,255,.2); }
+    .legal-modal { display:none; position:fixed; inset:0; z-index:110; background:rgba(0,0,0,.78); padding:20px; overflow:auto; }
+    .legal-modal.open { display:block; }
+    .legal-content { max-width:760px; margin:5vh auto; padding:28px; border-radius:20px; color:#E4E4E7; }
+    .legal-content h2 { color:white; margin-bottom:16px; }
+    .legal-content h3 { color:white; margin:18px 0 6px; font-size:16px; }
+    .legal-content p, .legal-content li { color:#D4D4D8; font-size:14px; margin-bottom:8px; }
+    .legal-content ul { padding-left:20px; }
+    .legal-close { float:right; cursor:pointer; background:transparent; color:white; border:1px solid #555; border-radius:8px; padding:7px 12px; }
+    @media(max-width:650px) { .cookie-banner { flex-direction:column; align-items:stretch; } .cookie-actions button { flex:1; } }
+
+  </style>
+</head>
+<body>
+
+  <div class="orb orb-1"></div>
+  <div class="orb orb-2"></div>
+  <div class="orb orb-3"></div>
+  <div class="bg-grid"></div>
+
+  <div class="container">
+    <header>
+      <nav class="navbar glass">
+        <a href="#" class="logo mono">
+          <span class="logo-dot"></span>
+          <span>ONEPLUS / FIX</span>
+        </a>
+        <div class="nav-links">
+          <a href="#about">О себе</a>
+          <a href="#services">Услуги</a>
+          <a href="#process">Как проходит</a>
+          <a href="#contact">Контакты</a>
+        </div>
+        <a href="https://t.me/snimarr" target="_blank" rel="noopener" class="btn-red">Написать в Telegram ↗</a>
+      </nav>
+    </header>
+
+    <section class="hero">
+      <div>
+        <div class="badge-top mono">ONEPLUS RECOVERY SPECIALIST • @SNIMARR</div>
+        <h1>Восстановление и раскирпичивание OnePlus</h1>
+        <p>Верну смартфон к жизни — удалённо и с понятными шагами. Hard-brick, выход из Qualcomm EDL 9008, устранение bootloop и чистая перепрошивка.</p>
+        <div class="hero-actions">
+          <a href="https://t.me/snimarr" target="_blank" rel="noopener" class="btn-red">Написать в Telegram ↗</a>
+          <a href="#services" class="btn-glass">Посмотреть услуги</a>
+        </div>
+        <div class="hero-tags mono">
+          <span>УДАЛЁННО</span>
+          <span>БЕЗОПАСНО</span>
+          <span>ONEPLUS 7 – 13 / ACE</span>
+        </div>
+      </div>
+
+      <div class="terminal-card glass glass-card">
+        <div class="terminal-header mono">
+          <span>DEVICE STATUS // USB PORT</span>
+          <div class="dots"><i></i><i></i><i></i></div>
+        </div>
+        <div class="diag-label mono">QUALCOMM • USB DIAGNOSTICS</div>
+        <div class="qd-title mono">QDLoader 9008</div>
+        <div class="status-pill mono">● Устройство обнаружено в EDL</div>
+
+        <div class="terminal-box mono">
+          <div class="progress-row">
+            <span>EDL ➔ FIREHOSE ➔ FLASH</span>
+            <span>100%</span>
+          </div>
+          <div class="progress-bar"><div class="progress-fill"></div></div>
+          <div class="restored-row">
+            <span class="restored-badge">✓ RESTORED</span>
+            <span style="color:#A1A1AA;">SYSTEM ONLINE</span>
+          </div>
+        </div>
+
+        <div class="terminal-note">Пример штатного цикла восстановления без разборки корпуса и пайки.</div>
+      </div>
+    </section>
+
+    <section id="about" class="block">
+      <div class="sec-kicker mono">01 / ОБО МНЕ</div>
+      <h2 class="sec-title">Техника — без лишнего риска</h2>
+      <p class="sec-sub">Помогаю восстановить устройство дистанционно, с прозрачной диагностикой и сопровождением.</p>
+
+      <div class="about-card glass glass-card">
+        <div class="about-tag mono">EXPERT // ONEPLUS &amp; ANDROID (@SNIMARR)</div>
+        <h3>Android-энтузиаст и специалист по программному восстановлению OnePlus.</h3>
+        <p>Разбираюсь в прошивках, режимах загрузки (EDL, Fastboot, Recovery) и восстановлении устройств после неудачных экспериментов. Моя задача — помочь сохранить смартфон и вернуть его в полностью рабочее состояние без походов в сервисные центры с переплатой за замену платы.</p>
+      </div>
+    </section>
+
+    <section id="services" class="block">
+      <div class="sec-kicker mono">02 / ЧТО Я ДЕЛАЮ</div>
+      <h2 class="sec-title">Решения для твоего OnePlus</h2>
+      <p class="sec-sub">От полностью неработающего устройства до тонкой настройки системы.</p>
+
+      <div class="services-grid">
+        <div class="service-card glass glass-card">
+          <div>
+            <div class="avail mono">ДОСТУПНО</div>
+            <h3>Вывод из EDL 9008</h3>
+            <p>Восстановление устройств, которые не реагируют на кнопки и зарядку. Работа с MSM Download Tool и доступными методами прошивки.</p>
+          </div>
+          <div class="chip-row mono">
+            <span class="chip">HARD BRICK</span>
+            <span class="chip">EDL 9008</span>
+          </div>
+        </div>
+
+        <div class="service-card glass glass-card">
+          <div>
+            <div class="avail mono">ДОСТУПНО</div>
+            <h3>Устранение Bootloop и Soft Brick</h3>
+            <p>Исправление циклической перезагрузки, зависания на логотипе, слетевшего загрузчика или сбоев после неудачного обновления.</p>
+          </div>
+          <div class="chip-row mono">
+            <span class="chip">BOOTLOOP</span>
+            <span class="chip">SOFT BRICK</span>
+          </div>
+        </div>
+
+        <div class="service-card glass glass-card">
+          <div>
+            <div class="avail mono">ДОСТУПНО</div>
+            <h3>Прошивка и смена региона</h3>
+            <p>Переход между поддерживаемыми версиями ColorOS / OxygenOS, чистая установка системы и корректная работа с Bootloader.</p>
+          </div>
+          <div class="chip-row mono">
+            <span class="chip">OXYGENOS</span>
+            <span class="chip">COLOROS</span>
+          </div>
+        </div>
+
+        <div class="service-card glass glass-card">
+          <div>
+            <div class="avail mono">ДОСТУПНО</div>
+            <h3>Кастомизация и настройка</h3>
+            <p>Установка Root через Magisk, KernelSU или APatch, настройка модулей, оптимизация автономности и красивое оформление интерфейса.</p>
+          </div>
+          <div class="chip-row mono">
+            <span class="chip">ROOT</span>
+            <span class="chip">KERNELSU / MAGISK</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="disclaimer">Важно: доступность восстановления зависит от модели, ревизии и состояния устройства. До начала работ — диагностика и согласование рисков.</div>
+    </section>
+
+    <section id="process" class="block">
+      <div class="sec-kicker mono">03 / ПРОЦЕСС</div>
+      <h2 class="sec-title">Три шага до рабочего смартфона</h2>
+      <p class="sec-sub">Ты понимаешь, что происходит на каждом этапе.</p>
+
+      <div class="steps-grid">
+        <div class="step-card glass glass-card">
+          <div class="step-num mono">ШАГ 01</div>
+          <h4>Диагностика в чате</h4>
+          <p>Уточняем модель, симптомы, историю прошивки и доступные режимы подключения к ПК.</p>
+        </div>
+
+        <div class="step-card glass glass-card">
+          <div class="step-num mono">ШАГ 02</div>
+          <h4>Удалённое подключение</h4>
+          <p>При необходимости — AnyDesk / RustDesk. Все действия выполняются прозрачно и согласуются заранее.</p>
+        </div>
+
+        <div class="step-card glass glass-card">
+          <div class="step-num mono">ШАГ 03</div>
+          <h4>Рабочий смартфон</h4>
+          <p>Проверяем загрузку системы, связь и базовые функции — устройство снова в строю.</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="contact" class="block">
+      <div class="cta-box glass">
+        <div>
+          <div class="sec-kicker mono">04 / СВЯЗЬ • @SNIMARR</div>
+          <h2>OnePlus не включается? Давай разберёмся</h2>
+          <p>Напиши модель и коротко опиши проблему — начнём с диагностики.</p>
+        </div>
+        <a href="https://t.me/snimarr" target="_blank" rel="noopener" class="btn-red">Перейти в Telegram (@snimarr) ↗</a>
+      </div>
+    </section>
+
+    <footer class="mono">
+      <div>ONEPLUS / FIX • <a href="https://t.me/snimarr" target="_blank" rel="noopener">@snimarr</a></div>
+      <div>ВОССТАНОВЛЕНИЕ • ПРОШИВКА • КАСТОМИЗАЦИЯ</div>
+      <div>© 2026</div>
+      <div class="legal-links">
+        <a href="#privacy" data-legal-open="privacy">Политика конфиденциальности</a>
+        <a href="#cookies" data-legal-open="cookies">Использование cookies</a>
+      </div>
+    </footer>
+  </div>
+
+  <div class="cookie-banner glass" id="cookieBanner" role="dialog" aria-live="polite" aria-label="Уведомление о cookies">
+    <p>OnePlusFix использует необходимые cookies для работы сайта. Необязательные аналитические cookies включаются только с вашего согласия. Подробнее — в <a href="#privacy" data-legal-open="privacy">политике конфиденциальности</a>.</p>
+    <div class="cookie-actions">
+      <button class="cookie-reject" id="cookieReject" type="button">Отклонить</button>
+      <button class="cookie-accept" id="cookieAccept" type="button">Принять</button>
+    </div>
+  </div>
+
+  <div class="legal-modal" id="privacy" aria-hidden="true">
+    <div class="legal-content glass">
+      <button class="legal-close" type="button" data-legal-close>Закрыть</button>
+      <h2>Политика конфиденциальности</h2>
+      <p><strong>Оператор сайта:</strong> укажите ФИО или наименование владельца сайта и контактный адрес электронной почты до публикации.</p>
+      <h3>Какие данные могут обрабатываться</h3>
+      <p>При обращении через Telegram или иные указанные на сайте каналы оператор может получать имя или псевдоним, контактные данные и сведения, которые пользователь добровольно сообщает о своём устройстве и запросе. При посещении сайта хостинг и технические журналы могут обрабатывать IP-адрес, сведения о браузере, устройстве и времени запроса.</p>
+      <h3>Цели обработки</h3>
+      <p>Данные используются для ответа на обращения, оказания запрошенных услуг, обеспечения безопасности и корректной работы сайта.</p>
+      <h3>Передача и хранение</h3>
+      <p>Данные не продаются. Они могут обрабатываться провайдерами хостинга и связи в объёме, необходимом для работы соответствующих сервисов, либо передаваться в случаях, предусмотренных законом. Срок хранения определяется целью обработки и требованиями применимого законодательства.</p>
+      <h3>Права пользователя и обращения</h3>
+      <p>По вопросам доступа, исправления или удаления персональных данных обращайтесь по контактам владельца сайта. Перед публикацией обязательно укажите действующий контакт оператора и проверьте, какие сторонние сервисы подключены к сайту.</p>
+    </div>
+  </div>
+
+  <div class="legal-modal" id="cookies" aria-hidden="true">
+    <div class="legal-content glass">
+      <button class="legal-close" type="button" data-legal-close>Закрыть</button>
+      <h2>Использование cookies</h2>
+      <p>Сайт может использовать необходимые cookies и аналогичные технологии для базовой работы и сохранения выбранных настроек.</p>
+      <p>Необязательные аналитические или рекламные cookies (если такие сервисы будут подключены) должны запускаться только после согласия пользователя. Кнопка «Отклонить» сохраняет отказ от необязательных cookies; необходимые для работы сайта технологии могут продолжать использоваться.</p>
+      <p>Вы можете изменить решение, очистив данные сайта в настройках браузера. Если на сайте подключены аналитика, реклама или сторонние виджеты, добавьте их точные названия и назначение в этот раздел.</p>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      const banner = document.getElementById('cookieBanner');
+      const choiceKey = 'oneplusfix_cookie_choice';
+      try { if (!localStorage.getItem(choiceKey)) banner.classList.add('show'); } catch (_) { banner.classList.add('show'); }
+      const saveChoice = (value) => {
+        try { localStorage.setItem(choiceKey, value); } catch (_) {}
+        banner.classList.remove('show');
+      };
+      document.getElementById('cookieAccept').addEventListener('click', () => saveChoice('accepted'));
+      document.getElementById('cookieReject').addEventListener('click', () => saveChoice('rejected'));
+      document.querySelectorAll('[data-legal-open]').forEach(link => link.addEventListener('click', event => {
+        event.preventDefault(); const modal = document.getElementById(link.dataset.legalOpen);
+        if (modal) { modal.classList.add('open'); modal.setAttribute('aria-hidden', 'false'); }
+      }));
+      document.querySelectorAll('[data-legal-close]').forEach(button => button.addEventListener('click', () => {
+        const modal = button.closest('.legal-modal'); modal.classList.remove('open'); modal.setAttribute('aria-hidden', 'true');
+      }));
+      document.querySelectorAll('.legal-modal').forEach(modal => modal.addEventListener('click', event => {
+        if (event.target === modal) { modal.classList.remove('open'); modal.setAttribute('aria-hidden', 'true'); }
+      }));
+    })();
+  </script>
+</body>
+</html>
